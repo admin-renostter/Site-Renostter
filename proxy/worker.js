@@ -4,29 +4,32 @@
  *
  * ─── Secrets a configurar (wrangler secret put <NOME>) ───────────────────
  *   GROQ_API_KEY          Primário (velocidade)  groq.com
- *   CEREBRAS_API_KEY      Primário (contexto)    cerebras.ai
  *   MISTRAL_API_KEY       Secundário             mistral.ai
- *   DEEPSEEK_API_KEY      Secundário             deepseek.com
  *   OPENROUTER_API_KEY    Fallback universal     openrouter.ai
- *   AIMLAPI_API_KEY       Backup                 aimlapi.com
- *   ZAI_API_KEY           Backup                 together.xyz (verificar endpoint)
+ *   ZAI_API_KEY           Backup                 z.ai (glm-4.5-flash, gratuito)
  *   GEMINI_API_KEY        Legado / fallback      Google Gemini
  *   YOUTUBE_API_KEY       Vídeos YouTube (playlistItems: 1 unidade/chamada)
  *   GOOGLE_PLACES_API_KEY Avaliações Google
  *   CRM_WEBHOOK_URL       Endereço da fonte "Site — chatbot" no CRM (crm.renostter.com › Webhooks)
  *   CRM_WEBHOOK_SECRET    Opcional: segredo da mesma fonte (assina o envio)
  *   WEBHOOK_URL           Opcional: outro destino (n8n, Zapier...) com o lead completo
+ *   CRM_EMAIL_WEBHOOK_URL Endereço da fonte "E-mail — orçamentos" no CRM (handler `email`)
+ *   CRM_EMAIL_WEBHOOK_SECRET Opcional: segredo da mesma fonte
  * ─────────────────────────────────────────────────────────────────────────
  *
  * Deploy:
  *   1. wrangler secret put GROQ_API_KEY
- *   2. wrangler secret put CEREBRAS_API_KEY
+ *   2. wrangler secret put GEMINI_API_KEY
  *   3. (repita para cada chave acima)
  *   4. wrangler deploy
  */
 
+import { receberEmail } from './email.js';
+import { enviarOuEnfileirar, processarFilaCrm } from './fila-crm.js';
+import { montarPromptRonni, motivoDeManipulacao, protegerResposta, respostaDeEncaminhamento } from './ronni.js';
+
 /* ── Endpoints legados ───────────────────────────────────────────────────── */
-const GEMINI_ENDPOINT          = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent';
+const GEMINI_ENDPOINT          = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
 const YOUTUBE_SEARCH_ENDPOINT  = 'https://www.googleapis.com/youtube/v3/search';
 const YOUTUBE_PLAYLIST_ENDPOINT = 'https://www.googleapis.com/youtube/v3/playlistItems';
 const YOUTUBE_CACHE_TTL        = 1800; /* 30 min de cache na borda da Cloudflare */
@@ -261,8 +264,12 @@ export function validateChatPayload(payload, env = {}) {
     }
 
     const generationConfig = payload.generationConfig || {};
-    const promptFromEnv = sanitizeString(env.LUCAS_SYSTEM_PROMPT, 4000);
-    const promptFromPayload = sanitizeString(payload.system_instruction?.parts?.[0]?.text, 4000);
+    /* O prompt é sempre o do servidor: o que o navegador manda em system_instruction
+       é ignorado (antes dava para trocar as regras e os preços do Ronni).
+       LUCAS_SYSTEM_PROMPT, se existir, só acrescenta informações no fim. */
+    const extraFromEnv = sanitizeString(env.LUCAS_SYSTEM_PROMPT, 4000);
+    const promptRonni = montarPromptRonni();
+    const systemText = extraFromEnv ? `${promptRonni}\n\n## INFORMAÇÕES ADICIONAIS\n${extraFromEnv}` : promptRonni;
 
     return {
         ok: true,
@@ -270,7 +277,7 @@ export function validateChatPayload(payload, env = {}) {
             ...payload,
             contents,
             system_instruction: {
-                parts: [{ text: promptFromEnv || promptFromPayload }],
+                parts: [{ text: systemText }],
             },
             generationConfig: {
                 temperature: clampNumber(generationConfig.temperature, 0.75, 0, 1),
@@ -285,13 +292,10 @@ export function validateChatPayload(payload, env = {}) {
 /*
  * Ordem de prioridade conforme estratégia definida:
  *   [1] Groq        — primário (velocidade, 14.400 req/dia)
- *   [2] Cerebras    — primário (contexto, 60k tokens/min)
- *   [3] Gemini      — secundário legado (já configurado e testado)
- *   [4] Mistral     — secundário estável
- *   [5] DeepSeek    — secundário (bastião de tokens)
- *   [6] OpenRouter  — fallback universal (:free models)
- *   [7] AIMLAPI     — backup (10 req/h)
- *   [8] Z.ai        — backup (créditos regulares)
+ *   [2] Gemini      — secundário legado (já configurado e testado)
+ *   [3] Mistral     — secundário estável
+ *   [4] OpenRouter  — fallback universal (:free models)
+ *   [5] Z.ai        — backup (créditos regulares)
  */
 function buildProviders(env) {
     const providers = [];
@@ -300,16 +304,9 @@ function buildProviders(env) {
         name: 'groq',
         url: 'https://api.groq.com/openai/v1/chat/completions',
         key: env.GROQ_API_KEY,
-        model: 'llama-3.3-70b-versatile',
+        model: 'openai/gpt-oss-120b',
         format: 'openai',
-    });
-
-    if (env.CEREBRAS_API_KEY) providers.push({
-        name: 'cerebras',
-        url: 'https://api.cerebras.ai/v1/chat/completions',
-        key: env.CEREBRAS_API_KEY,
-        model: 'llama3.1-8b',
-        format: 'openai',
+        extraBody: { reasoning_effort: 'low' },
     });
 
     if (env.GEMINI_API_KEY) providers.push({
@@ -326,19 +323,11 @@ function buildProviders(env) {
         format: 'openai',
     });
 
-    if (env.DEEPSEEK_API_KEY) providers.push({
-        name: 'deepseek',
-        url: 'https://api.deepseek.com/v1/chat/completions',
-        key: env.DEEPSEEK_API_KEY,
-        model: 'deepseek-chat',
-        format: 'openai',
-    });
-
     if (env.OPENROUTER_API_KEY) providers.push({
         name: 'openrouter',
         url: 'https://openrouter.ai/api/v1/chat/completions',
         key: env.OPENROUTER_API_KEY,
-        model: 'meta-llama/llama-3.2-3b-instruct:free',
+        model: 'google/gemma-4-31b-it:free',
         format: 'openai',
         extraHeaders: {
             'HTTP-Referer': 'https://renostter.com',
@@ -346,20 +335,11 @@ function buildProviders(env) {
         },
     });
 
-    if (env.AIMLAPI_API_KEY) providers.push({
-        name: 'aimlapi',
-        url: 'https://api.aimlapi.com/v1/chat/completions',
-        key: env.AIMLAPI_API_KEY,
-        model: 'meta-llama/Llama-3-8b-chat-hf',
-        format: 'openai',
-    });
-
     if (env.ZAI_API_KEY) providers.push({
         name: 'zai',
-        /* ⚠️  Confirme o endpoint correto para seu plano Z.ai / Together.ai */
-        url: 'https://api.together.xyz/v1/chat/completions',
+        url: 'https://api.z.ai/api/paas/v4/chat/completions',
         key: env.ZAI_API_KEY,
-        model: 'meta-llama/Llama-3-8b-chat-hf',
+        model: 'glm-4.5-flash',
         format: 'openai',
     });
 
@@ -402,6 +382,13 @@ function getLastUserMessage(geminiBody) {
     const userTurns = (geminiBody?.contents || []).filter((turn) => turn.role !== 'model');
     const lastTurn = userTurns[userTurns.length - 1];
     return (lastTurn?.parts || []).map((part) => part.text || '').join(' ').trim();
+}
+
+/** Passa o texto da IA (formato Gemini) por protegerResposta. */
+export function protegerRespostaDaIA(result) {
+    const texto = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (typeof texto !== 'string') return result;
+    return wrapAsGemini(protegerResposta(texto).texto);
 }
 
 export function buildFallbackAssistantResponse(geminiBody = {}) {
@@ -449,7 +436,7 @@ async function callAI(geminiBody, env) {
                 reqHeaders = { 'Content-Type': 'application/json' };
             } else {
                 reqUrl     = p.url;
-                reqBody    = toOpenAIPayload(geminiBody, p.model);
+                reqBody    = { ...toOpenAIPayload(geminiBody, p.model), ...(p.extraBody || {}) };
                 reqHeaders = {
                     'Content-Type':  'application/json',
                     'Authorization': `Bearer ${p.key}`,
@@ -527,12 +514,14 @@ export default {
             }
 
             /* Encaminha ao CRM (CRM_WEBHOOK_URL) e/ou a outro webhook (WEBHOOK_URL).
-               Em segundo plano: o visitante não espera o CRM responder. */
+               Em segundo plano: o visitante não espera o CRM responder.
+               Se o CRM estiver fora (atualização), o pedido vai para a fila FILA_CRM. */
             const destinos = await destinosDoLead(leadValidation.value, env);
-            const envios = Promise.allSettled(destinos.map((d) =>
-                fetch(d.url, { method: 'POST', headers: d.headers, body: d.body })
+            const envios = Promise.allSettled(destinos.map((d) => (d.nome === 'crm'
+                ? enviarOuEnfileirar('crm', d.body, env)
+                : fetch(d.url, { method: 'POST', headers: d.headers, body: d.body })
                     .then((r) => { if (!r.ok) console.error(`[worker] lead → ${d.nome}: HTTP ${r.status}`); })
-                    .catch((e) => console.error(`[worker] lead → ${d.nome}:`, e.message)),
+                    .catch((e) => console.error(`[worker] lead → ${d.nome}:`, e.message))),
             ));
             if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(envios);
             else await envios;
@@ -700,7 +689,16 @@ export default {
                 );
             }
 
-            const result = await callAI(chatValidation.value, env);
+            /* Travas do Ronni: manipulação nem chega à IA; a resposta da IA é conferida. */
+            const motivo = motivoDeManipulacao(getLastUserMessage(chatValidation.value));
+            if (motivo) {
+                return new Response(JSON.stringify(wrapAsGemini(respostaDeEncaminhamento(motivo))), {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/json', ...corsHeaders(origin) },
+                });
+            }
+
+            const result = protegerRespostaDaIA(await callAI(chatValidation.value, env));
 
             if (result) {
                 return new Response(JSON.stringify(result), {
@@ -717,5 +715,15 @@ export default {
         }
 
         return new Response('Method Not Allowed', { status: 405 });
+    },
+
+    /* ══ E-mail (Cloudflare Email Routing) → CRM ══════════════════════════ */
+    async email(message, env) {
+        await receberEmail(message, env);
+    },
+
+    /* ── Fila de reenvio ao CRM (Cloudflare Queues) ─────────────────────── */
+    async queue(batch, env) {
+        await processarFilaCrm(batch, env);
     },
 };
