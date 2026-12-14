@@ -363,8 +363,18 @@
     <main>
     <!-- ========== HERO: a etiqueta ========== -->
     <section class="os-hero" id="home">
+        <!-- A foto continua sendo a primeira coisa pintada, com prioridade alta:
+             e ela que o navegador mede como maior elemento da tela. O video
+             entra por cima so quando tem quadro para mostrar, e some de novo
+             se nao puder tocar. Sem JS, com movimento reduzido ou com economia
+             de dados ligada, fica a foto, que ja cobre a area inteira. -->
         <img class="os-hero__media" src="assets/empresarial/climatizacao-izi-academia.jpeg"
             alt="Sala de treino da academia Izi com split instalado pela Renostter" width="1600" height="900" fetchpriority="high" />
+        <video class="os-hero__media os-hero__video" muted loop playsinline preload="none"
+            poster="assets/empresarial/climatizacao-izi-academia.jpeg" aria-hidden="true" tabindex="-1">
+            <source src="assets/video/trabalhos-renostter.webm" type="video/webm" />
+            <source src="assets/video/trabalhos-renostter.mp4" type="video/mp4" />
+        </video>
         <div class="os-wrap os-hero__stage">
             <article class="os-label" aria-labelledby="hero-title">
                 <h1 class="os-label__title" id="hero-title">Ar-condicionado com laudo</h1>

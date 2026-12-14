@@ -206,6 +206,20 @@ body :where(button, input, select, textarea) { font: inherit; }
     filter: brightness(0.55);
     z-index: -1;
 }
+/* O video fica por cima da foto e aparece so quando ja tem quadro.
+   Enquanto nao tem, a foto e que esta a vista, entao nao ha buraco. */
+.os-hero__video {
+    opacity: 0;
+    transition: opacity 600ms ease;
+    z-index: -1;
+}
+
+.os-hero__video.esta-tocando { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+    .os-hero__video { display: none; }
+}
+
 .os-hero__stage { display: grid; justify-items: center; }
 
 .os-label {
@@ -826,6 +840,7 @@ body :where(button, input, select, textarea) { font: inherit; }
 
 @media (prefers-reduced-motion: no-preference) {
     .os-hero__media { animation: os-drift 24s ease-in-out infinite alternate; }
+    .os-hero__video { animation: none; }
     @keyframes os-drift { from { transform: scale(1.02); } to { transform: scale(1.1) translate(-1.5%, -1%); } }
 }
 

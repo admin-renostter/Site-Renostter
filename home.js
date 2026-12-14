@@ -25,25 +25,44 @@
     alvos.forEach((el) => observer.observe(el));
 })();
 
-/* Vídeo de "Trabalhos feitos": só carrega e toca quando a seção aparece na tela
-   (economiza dados no celular). Com movimento reduzido fica só a imagem. */
-(function videoDosTrabalhos() {
-    const video = document.querySelector('.os-work__video');
-    if (!video) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    if (!('IntersectionObserver' in window)) return;
+/* Vídeos de fundo: o do topo e o de "Trabalhos feitos".
+   Nenhum dos dois baixa nada antes de aparecer na tela, e os dois param
+   quando saem — no celular isso e a diferenca entre gastar 1 MB ou zero,
+   e entre a GPU desenhar ou descansar.
+   O do topo entra por cima da foto e so fica visivel quando ja tem quadro;
+   se o navegador recusar o autoplay, a foto continua la e ninguem ve falha.
+   Com movimento reduzido ou economia de dados ligada, nenhum dos dois toca:
+   video de fundo em loop e movimento que a pessoa nao pediu. */
+(function videosDeFundo() {
+    const videos = document.querySelectorAll('.os-hero__video, .os-work__video');
+    if (!videos.length || !('IntersectionObserver' in window)) return;
+
+    const con = navigator.connection || {};
+    const economizar = con.saveData === true
+        || /(^|-)2g$/.test(con.effectiveType || '')
+        || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (economizar) return;
+
     const observer = new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
+            const video = entry.target;
             if (entry.isIntersecting) {
                 if (video.preload === 'none') { video.preload = 'auto'; video.load(); }
                 const tocar = video.play();
-                if (tocar && tocar.catch) tocar.catch(() => {});
+                if (tocar && tocar.catch) tocar.catch(() => {
+                    video.classList.remove('esta-tocando');
+                });
             } else {
                 video.pause();
             }
         });
     }, { threshold: 0.25 });
-    observer.observe(video);
+
+    videos.forEach((video) => {
+        /* So revela depois que ha quadro: antes disso a foto e que esta a vista. */
+        video.addEventListener('playing', () => video.classList.add('esta-tocando'));
+        observer.observe(video);
+    });
 })();
 
 /* ════════════════════════════════════════════════════════════════════
