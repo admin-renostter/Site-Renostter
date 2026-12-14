@@ -465,11 +465,36 @@ body :where(button, input, select, textarea) { font: inherit; }
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: linear-gradient(to top, rgba(14, 18, 22, 0.92) 0%, rgba(14, 18, 22, 0.55) 45%, rgba(14, 18, 22, 0.15) 100%);
+/* O veu fecha mais na metade de baixo desde que a ficha passou a morar
+   aqui: medido, no ponto mais claro do video o texto caia para 2,07:1,
+   abaixo do minimo de 4,5. Em cima ele continua leve, e e la que a
+   imagem aparece. */
+    background: linear-gradient(to top, rgba(14, 18, 22, 0.95) 0%, rgba(14, 18, 22, 0.88) 38%, rgba(14, 18, 22, 0.52) 68%, rgba(14, 18, 22, 0.14) 100%);
 }
 .os-work__head { padding-block: 40px; }
 .os-work__head .os-work__title { color: var(--light); }
 .os-work__lead { color: var(--light); max-width: 52ch; font-size: var(--step-lead); line-height: 1.35; }
+
+/* A mesma ficha do topo, agora sobre o video dos trabalhos.
+   O veu do reel ja escurece 92% no rodape, entao o texto claro le bem;
+   a regra pontilhada inverte junto. Largura presa na mesma medida do
+   lead para as duas colunas se alinharem. */
+.os-work__plate {
+    max-width: 52ch;
+    margin-top: 28px;
+    color: var(--light);
+}
+
+.os-work__plate th,
+.os-work__plate td {
+    border-bottom-color: rgba(242, 244, 245, 0.32);
+}
+
+.os-work__plate td { color: var(--light); font-weight: 400; }
+
+@media (max-width: 560px) {
+    .os-work__plate th { width: 34%; }
+}
 
 .os-folders { position: relative; }
 .os-folder {
