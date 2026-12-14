@@ -923,3 +923,68 @@ body :where(button, input, select, textarea) { font: inherit; }
 /* banner de instalacao do app (aparece so quando o navegador oferece) */
 .pwa-install-banner .pwa-btn-install { background: var(--accent); color: var(--ink); border: 0; border-radius: 0; box-shadow: none; } /* taste-skill-ignore: neutraliza sombra legada */
 .pwa-install-banner .pwa-btn-dismiss { background: transparent; color: var(--light); border: 0; border-radius: 0; }
+
+/* ── Dúvidas ───────────────────────────────────────────────────────────
+   A pagina e escura por padrao: as secoes claras e que se pintam. Entao
+   aqui o texto e claro, e as regras sao brancas em baixa opacidade, no
+   lugar do pontilhado escuro das fichas sobre papel.
+   <details> nativo: funciona sem JS e o leitor de tela ja anuncia que
+   abre e fecha. */
+.os-faq .os-note { margin-top: 18px; max-width: 58ch; }
+
+.os-faq__list {
+    margin-top: 40px;
+    border-top: 1px solid rgba(242, 244, 245, 0.16);
+}
+
+.os-faq__item {
+    border-bottom: 1px solid rgba(242, 244, 245, 0.16);
+}
+
+.os-faq__item summary {
+    cursor: pointer;
+    list-style: none;
+    padding: 22px 48px 22px 0;
+    position: relative;
+    font-family: var(--f-text);
+    font-size: var(--step-body);
+    font-weight: 600;
+    color: var(--light);
+    transition: color 160ms ease;
+}
+
+.os-faq__item summary::-webkit-details-marker { display: none; }
+.os-faq__item summary:hover { color: var(--accent); }
+
+/* O sinal de abrir: um + que vira − . Sem rotacao e sem salto. */
+.os-faq__item summary::after {
+    content: "+";
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 1.6rem;
+    line-height: 1;
+    color: var(--accent);
+}
+
+.os-faq__item[open] summary::after { content: "\2212"; }
+
+.os-faq__item summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+}
+
+.os-faq__item p {
+    margin: 0 0 26px;
+    padding-right: 48px;
+    max-width: 66ch;
+    color: var(--light-soft);
+    font-size: var(--step-body);
+    line-height: 1.65;
+}
+
+@media (max-width: 640px) {
+    .os-faq__item summary,
+    .os-faq__item p { padding-right: 38px; }
+}
