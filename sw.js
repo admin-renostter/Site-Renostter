@@ -3,8 +3,8 @@
    Cache estratégico para performance offline
    ================================================ */
 
-/* build 2026-11-25 — contador de instalações e travas do Ronni */
-const RELEASE_VERSION = '2026.11.25';
+/* build 2026-12-15 — site novo (cartao no topo, FAQ, CSS enxuto) e video do topo em duas versoes */
+const RELEASE_VERSION = '2026.12.15';
 const CACHE_NAME = `renostter-v${RELEASE_VERSION}`;
 const STATIC_ASSETS = [
     '/',
