@@ -332,6 +332,11 @@
         ]
 }
     </script>
+    <!-- Logo animado so no computador, sem movimento reduzido e sem economia de dados.
+         A decisao fica aqui, antes de pintar, para a marca nao aparecer parada e depois reiniciar. -->
+    <script>(function(){var c=navigator.connection||{},m=function(q){return window.matchMedia(q).matches};
+    if(m("(min-width: 769px)")&&!m("(prefers-reduced-motion: reduce)")&&c.saveData!==true&&!/(^|-)2g$/.test(c.effectiveType||""))
+    document.documentElement.classList.add("logo-video");})();</script>
 </head>
 
 <body>
@@ -345,6 +350,9 @@
         <div class="os-wrap nav-inner">
             <a href="#home" class="nav-logo os-nav__logo">
                 <span class="os-logo"><img src="assets/logo.png" alt="Renostter Climatização" width="669" height="373" /></span>
+                <video class="os-logo__video" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1">
+                    <source src="assets/logo-dinamico.webm" type="video/webm" />
+                </video>
             </a>
             <ul class="nav-links os-nav__links" id="navLinks">
                 <li><a href="#servicos">Serviços</a></li>

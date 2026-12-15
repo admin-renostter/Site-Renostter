@@ -107,3 +107,18 @@
 
     ctas.forEach((c) => observador.observe(c));
 })();
+
+/* O logo do menu volta a ser o video de antes, so no computador. A decisao (largura,
+   movimento reduzido, economia de dados) e tomada no <head>, com a classe logo-video.
+   Se o video nao tocar, a classe sai e o PNG volta. */
+(function logoAnimado() {
+    const raiz = document.documentElement;
+    const video = document.querySelector('.os-logo__video');
+    if (!video || !raiz.classList.contains('logo-video')) return;
+    const desistir = () => raiz.classList.remove('logo-video');
+    video.addEventListener('error', desistir);
+    const fonte = video.querySelector('source');
+    if (fonte) fonte.addEventListener('error', desistir);
+    const tocar = video.play();
+    if (tocar && tocar.catch) tocar.catch(desistir);
+})();

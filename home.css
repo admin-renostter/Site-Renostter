@@ -145,6 +145,17 @@ body :where(button, input, select, textarea) { font: inherit; }
 /* logo.png tem muita margem transparente: a moldura mostra so a marca */
 .os-logo { display: block; width: 210px; height: 40px; overflow: hidden; flex: none; }
 .os-logo img { width: 250px; max-width: none; height: auto; margin: -47px 0 0 -18px; }
+/* Logo animado: o video de antes, so no computador. O fundo dele e preto puro, entao o
+   screen deixa o preto sumir sobre o menu. O corte a direita tira a etiqueta da ferramenta
+   que gerou o arquivo, que fica depois do fim do nome. */
+.os-logo__video { display: none; height: 56px; width: auto; margin-left: -18px; flex: none;
+    mix-blend-mode: screen; clip-path: inset(0 7% 0 0); }
+.logo-video .os-logo { display: none; }
+.logo-video .os-logo__video { display: block; }
+@media (max-width: 768px) {
+    .logo-video .os-logo { display: block; }
+    .logo-video .os-logo__video { display: none; }
+}
 .os-nav .nav-links { gap: 4px; }
 .os-nav .nav-links a {
     color: var(--light);
