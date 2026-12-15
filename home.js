@@ -47,7 +47,15 @@
         entries.forEach((entry) => {
             const video = entry.target;
             if (entry.isIntersecting) {
-                if (video.preload === 'none') { video.preload = 'auto'; video.load(); }
+                if (video.preload === 'none') {
+                    /* Celular: video vertical, mais leve e com a legenda na faixa livre abaixo do cartao. */
+                    const origem = video.querySelector('source');
+                    if (origem && video.dataset.srcAndroid && window.matchMedia('(max-width: 760px)').matches) {
+                        origem.src = video.dataset.srcAndroid;
+                    }
+                    video.preload = 'auto';
+                    video.load();
+                }
                 const tocar = video.play();
                 if (tocar && tocar.catch) tocar.catch(() => {
                     video.classList.remove('esta-tocando');
