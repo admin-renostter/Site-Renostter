@@ -3,8 +3,8 @@
    Cache estratégico para performance offline
    ================================================ */
 
-/* build 2026-12-15 (etiqueta do topo aparece e some) — site novo (cartao no topo, FAQ, CSS enxuto) e video do topo em duas versoes */
-const RELEASE_VERSION = '2026.12.16';
+/* build 2026-12-17 (balao de boas-vindas do chat acima do WhatsApp flutuante) — site novo (cartao no topo, FAQ, CSS enxuto) e video do topo em duas versoes */
+const RELEASE_VERSION = '2026.12.17';
 const CACHE_NAME = `renostter-v${RELEASE_VERSION}`;
 const STATIC_ASSETS = [
     '/',
