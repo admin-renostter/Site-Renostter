@@ -110,10 +110,83 @@
             if (e.isIntersecting) visiveis.add(e.target);
             else visiveis.delete(e.target);
         });
-        flutuante.classList.toggle('esta-recolhido', visiveis.size > 0);
+        atualizar();
     }, { threshold: 0.35 });
 
+    /* Um botao dentro da etiqueta do topo so conta enquanto ela esta visivel:
+       com o cartao esmaecido, o botao esta na tela mas ninguem o ve. */
+    function atualizar() {
+        const contam = [...visiveis].filter((c) => !c.closest('.os-label.esta-oculta'));
+        flutuante.classList.toggle('esta-recolhido', contam.length > 0);
+    }
+    document.addEventListener('etiqueta-mudou', atualizar);
+
     ctas.forEach((c) => observador.observe(c));
+})();
+
+/* ════════════════════════════════════════════════════════════════════
+   A ETIQUETA DO TOPO SO APARECE NO FINAL DO VIDEO
+   Enquanto o video toca, o quadro e dele: o cartao esmaece e o video ocupa
+   o topo inteiro. Nos ultimos segundos do loop o cartao volta, e some de
+   novo quando o video recomeca. Sem video tocando (carregando, economia de
+   dados, 2G, autoplay recusado, movimento reduzido) o cartao fica sempre a
+   vista, que e o que o fundo de foto parada pede.
+   O cartao tambem fica a vista quando a pessoa esta usando ele: cursor em
+   cima, foco do teclado dentro, ou toque/clique/tecla na secao (segura por
+   12 s). Fora do topo da pagina, ou com a aba em segundo plano, ele nao some.
+   ════════════════════════════════════════════════════════════════════ */
+(function etiquetaSoNoFinalDoVideo() {
+    const secao = document.querySelector('.os-hero');
+    const etiqueta = secao && secao.querySelector('.os-label');
+    const video = secao && secao.querySelector('.os-hero__video');
+    if (!etiqueta || !video) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const FIM = 4.5;       /* segundos finais do video em que o cartao aparece */
+    const SEGURAR = 12000; /* ms que o cartao fica a vista depois de um toque ou tecla */
+    let oculta = false;
+    let noTopo = true;
+    let sobCursor = false;
+    let segurarAte = 0;
+
+    const noFinal = () => {
+        const d = video.duration;
+        return Number.isFinite(d) && d > FIM && video.currentTime >= d - FIM;
+    };
+    const deveMostrar = () => !video.classList.contains('esta-tocando')
+        || !noTopo || document.hidden || sobCursor
+        || Date.now() < segurarAte
+        || etiqueta.contains(document.activeElement)
+        || noFinal();
+
+    const atualizar = () => {
+        const ocultar = !deveMostrar();
+        if (ocultar === oculta) return;
+        oculta = ocultar;
+        etiqueta.classList.toggle('esta-oculta', ocultar);
+        document.dispatchEvent(new CustomEvent('etiqueta-mudou'));
+    };
+    const segurar = () => {
+        segurarAte = Date.now() + SEGURAR;
+        atualizar();
+        setTimeout(atualizar, SEGURAR + 50);
+    };
+
+    ['playing', 'timeupdate', 'seeked', 'pause'].forEach((tipo) => video.addEventListener(tipo, atualizar));
+    document.addEventListener('visibilitychange', atualizar);
+    ['pointerdown', 'touchstart', 'keydown', 'focusin'].forEach((tipo) => {
+        secao.addEventListener(tipo, segurar, { passive: true });
+    });
+    etiqueta.addEventListener('pointerenter', () => { sobCursor = true; atualizar(); });
+    etiqueta.addEventListener('pointerleave', () => { sobCursor = false; atualizar(); });
+
+    if ('IntersectionObserver' in window) {
+        new IntersectionObserver((entradas) => {
+            noTopo = entradas[entradas.length - 1].isIntersecting;
+            atualizar();
+        }, { threshold: 0.3 }).observe(secao);
+    }
+    atualizar();
 })();
 
 /* O logo do menu volta a ser o video de antes, so no computador. A decisao (largura,
