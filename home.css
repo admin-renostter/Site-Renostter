@@ -239,6 +239,15 @@ body :where(button, input, select, textarea) { font: inherit; }
     color: var(--ink);
     padding: clamp(24px, 3vw, 40px);
 }
+/* A etiqueta aparece e some: o cartao fica um tempo na tela e se retira para
+   deixar o video de fundo a vista. A troca e feita pelo home.js, so com o video
+   tocando e sem preferencia por menos movimento. Oculta nao e escondida: o texto
+   continua na pagina para leitor de tela e para o Google, so nao recebe clique. */
+@media (prefers-reduced-motion: no-preference) {
+    .os-label { transition: opacity 900ms ease; }
+}
+.os-label.esta-oculta { opacity: 0; pointer-events: none; }
+
 .os-label__head {
     display: flex;
     justify-content: space-between;

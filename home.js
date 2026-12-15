@@ -110,10 +110,80 @@
             if (e.isIntersecting) visiveis.add(e.target);
             else visiveis.delete(e.target);
         });
-        flutuante.classList.toggle('esta-recolhido', visiveis.size > 0);
+        atualizar();
     }, { threshold: 0.35 });
 
+    /* Um botao dentro da etiqueta do topo so conta enquanto ela esta visivel:
+       com o cartao esmaecido, o botao esta na tela mas ninguem o ve. */
+    function atualizar() {
+        const contam = [...visiveis].filter((c) => !c.closest('.os-label.esta-oculta'));
+        flutuante.classList.toggle('esta-recolhido', contam.length > 0);
+    }
+    document.addEventListener('etiqueta-mudou', atualizar);
+
     ctas.forEach((c) => observador.observe(c));
+})();
+
+/* ════════════════════════════════════════════════════════════════════
+   A ETIQUETA DO TOPO APARECE E SOME
+   O cartao fica 8 s na tela, esmaece por 6 s para o video de fundo ocupar
+   o quadro, e volta. So acontece com o video tocando e sem preferencia por
+   menos movimento. O cartao nunca some enquanto a pessoa esta usando ele:
+   o cursor em cima, o foco do teclado dentro, ou um toque/clique/tecla na
+   secao o trazem de volta e seguram por 12 s. Fora do topo da pagina, ou
+   com a aba em segundo plano, ele nao some.
+   ════════════════════════════════════════════════════════════════════ */
+(function etiquetaApareceESome() {
+    const secao = document.querySelector('.os-hero');
+    const etiqueta = secao && secao.querySelector('.os-label');
+    const video = secao && secao.querySelector('.os-hero__video');
+    if (!etiqueta || !video) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const MOSTRADA = 8000, OCULTA = 6000, SEGURAR = 12000;
+    let oculta = false;
+    let timer = 0;
+    let noTopo = true;
+    let sobCursor = false;
+    let segurarAte = 0;
+
+    const mudar = (valor) => {
+        oculta = valor;
+        etiqueta.classList.toggle('esta-oculta', valor);
+        document.dispatchEvent(new CustomEvent('etiqueta-mudou'));
+    };
+    const agendar = () => {
+        clearTimeout(timer);
+        timer = setTimeout(passo, oculta ? OCULTA : MOSTRADA);
+    };
+    const podeOcultar = () => video.classList.contains('esta-tocando')
+        && noTopo && !document.hidden && !sobCursor
+        && Date.now() >= segurarAte
+        && !etiqueta.contains(document.activeElement);
+    function passo() {
+        if (oculta) mudar(false);
+        else if (podeOcultar()) mudar(true);
+        agendar();
+    }
+    const segurar = () => {
+        segurarAte = Date.now() + SEGURAR;
+        if (oculta) { mudar(false); agendar(); }
+    };
+
+    ['pointerdown', 'touchstart', 'keydown', 'focusin'].forEach((tipo) => {
+        secao.addEventListener(tipo, segurar, { passive: true });
+    });
+    etiqueta.addEventListener('pointerenter', () => { sobCursor = true; if (oculta) segurar(); });
+    etiqueta.addEventListener('pointerleave', () => { sobCursor = false; });
+
+    if ('IntersectionObserver' in window) {
+        new IntersectionObserver((entradas) => {
+            noTopo = entradas[entradas.length - 1].isIntersecting;
+            if (!noTopo && oculta) { mudar(false); agendar(); }
+        }, { threshold: 0.3 }).observe(secao);
+    }
+
+    agendar();
 })();
 
 /* O logo do menu volta a ser o video de antes, so no computador. A decisao (largura,
