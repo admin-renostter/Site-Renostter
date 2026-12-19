@@ -164,7 +164,7 @@ Inclua JSON no final da resposta (após o texto). O cliente NÃO vê.
 Para abrir Cal.com: {"action":"cal.com"}
 Para abrir WhatsApp: {"action":"whatsapp","msg":"[mensagem pré-redigida]"}
 Para mostrar quick replies: {"action":"quickreplies","options":["Op1","Op2","Op3"]}
-Para capturar lead: {"action":"lead","nome":"X","servico":"X","tipo":"X","urgencia":"X"}
+Para capturar lead: {"action":"lead","servico":"X","tipo":"X","urgencia":"X"} (não peça nem repita nome, telefone, e-mail ou CPF)
 
 IMPORTANTE:
 - Combine ações quando fizer sentido
@@ -181,6 +181,22 @@ IMPORTANTE:
    ═══════════════════════════════════════════════════════════ */
 let conversationHistory = [];
 let leadData = {};
+let leadFormShown = false;
+
+/* ── Privacidade (LGPD): telefone, e-mail, CPF e CNPJ não seguem para a IA ──────────────────
+   Mesma regra do servidor (proxy/ronni.js). O nome e o contato do cliente entram no CRM por um
+   formulário do site (pedirNomeDoLead), nunca pela conversa com o modelo. */
+const MASCARAS_DE_DADOS = [
+    /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,
+    /\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/g,
+    /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g,
+    /(?<![\d.])(?:\+?55[\s.-]?)?\(?\d{2}\)?[\s.-]?9?\d{4}[\s.-]?\d{4}(?![\d])/g,
+];
+function mascararDados(texto) {
+    let limpo = String(texto ?? '');
+    for (const regra of MASCARAS_DE_DADOS) limpo = limpo.replace(regra, '[dado removido]');
+    return { texto: limpo, mascarado: limpo !== String(texto ?? '') };
+}
 let isOpen = false;
 let isLoading = false;
 let initInProgress = false;
@@ -292,8 +308,8 @@ async function sendLead(data) {
         user_agent: navigator.userAgent,
     };
 
-    /* Persiste localmente mesmo sem proxy */
-    try { localStorage.setItem('rn_last_lead', JSON.stringify(payload)); } catch {}
+    /* LGPD: o pedido não fica guardado no aparelho. Limpa o que versões antigas do site gravaram. */
+    try { localStorage.removeItem('rn_last_lead'); } catch {}
 
     const proxyUrl = CONFIG.PROXY_URL && !CONFIG.PROXY_URL.includes('SEU_USUARIO')
         ? CONFIG.PROXY_URL : null;
@@ -307,8 +323,49 @@ async function sendLead(data) {
         });
         if (!response.ok) throw new Error(`Lead HTTP ${response.status}`);
     } catch (err) {
-        console.warn('[Ronni] Lead salvo localmente, mas nao enviado ao proxy:', err.message);
+        console.warn('[Ronni] Lead nao enviado ao proxy:', err.message);
     }
+}
+
+
+/* ═══════════════════════════════════════════════════════════
+   🙋  FORMULÁRIO DO NOME (não passa pela IA)
+   ═══════════════════════════════════════════════════════════ */
+function pedirNomeDoLead() {
+    const body = getEl('chatBody');
+    if (!body || leadData.nome || leadFormShown) return;
+    leadFormShown = true;
+    const div = document.createElement('div');
+    div.className = 'chat-msg bot';
+    div.innerHTML = `
+    <div class="chat-avatar"><img src="assets/lucas-ai.jpg" alt="Ronni"></div>
+    <form class="chat-lead-form" id="leadForm" novalidate>
+        <label for="leadNome">Como a equipe pode te chamar?</label>
+        <input id="leadNome" name="nome" type="text" maxlength="80" autocomplete="name" placeholder="Seu nome">
+        <p class="chat-lead-form__nota">Usamos seu nome só para atender este pedido, e ele não passa pela IA.
+            Veja a <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</p>
+        <div class="chat-lead-form__acoes">
+            <button type="submit" class="qr-btn">Enviar pedido</button>
+            <button type="button" class="qr-btn" id="leadPular">Agora não</button>
+        </div>
+    </form>`;
+    body.appendChild(div);
+    scrollBottom();
+
+    const form = div.querySelector('#leadForm');
+    const campo = div.querySelector('#leadNome');
+    const encerrar = (mensagem) => { div.remove(); appendBotMsg(mensagem); };
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const nome = campo.value.trim().replace(/\s+/g, ' ').slice(0, 80);
+        if (!nome) { campo.focus(); return; }
+        leadData.nome = nome;
+        sendLead(leadData);
+        encerrar(`Obrigado, ${nome}! A equipe recebeu o seu pedido e continua o atendimento pelo WhatsApp.`);
+    });
+    div.querySelector('#leadPular').addEventListener('click', () => {
+        encerrar('Tudo bem! Se mudar de ideia, é só me avisar ou chamar a equipe no WhatsApp.');
+    });
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -320,11 +377,11 @@ function executeActions(actions) {
     for (const act of actions) {
         switch (act.action) {
             case 'lead':
-                if (act.nome)     leadData.nome     = act.nome;
+                /* O nome não vem da IA: a pessoa informa num formulário do site (pedirNomeDoLead). */
                 if (act.servico)  leadData.servico  = act.servico;
                 if (act.tipo)     leadData.tipo     = act.tipo;
                 if (act.urgencia) leadData.urgencia = act.urgencia;
-                sendLead(leadData);
+                pedirNomeDoLead();
                 break;
 
             case 'cal.com':
@@ -382,8 +439,12 @@ async function processarMensagem(texto) {
         let displayText, actions;
 
         if (keyOk) {
+            const { texto: seguro, mascarado } = mascararDados(texto);
+            if (mascarado) {
+                appendBotMsg('Por segurança, não envio telefone, e-mail nem CPF para a IA. Você não precisa informar isso por aqui: a equipe pede os dados de contato depois.');
+            }
             showTyping();
-            const raw = await callGemini(texto);
+            const raw = await callGemini(seguro);
             ({ displayText, actions } = parseAIResponse(raw));
         } else {
             await new Promise(r => setTimeout(r, 600));

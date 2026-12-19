@@ -89,3 +89,28 @@ describe('Ronni: travas do servidor', () => {
         expect(numerosDeInstalacao(new Date('2027-11-25T12:00:00Z'))).toEqual({ instalacoes: 5400, aparelhos: 10800 });
     });
 });
+
+describe('privacidade: dados de contato não vão para a IA', () => {
+    it('troca telefone, e-mail, CPF e CNPJ e avisa que trocou', async () => {
+        const { mascararDadosPessoais } = await import('../proxy/ronni.js');
+        const r = mascararDadosPessoais('Me ligue no (11) 95273-0593 ou joao@exemplo.com.br, CPF 123.456.789-09, CNPJ 31.535.191/0001-10');
+        expect(r.mascarado).toBe(true);
+        expect(r.texto).not.toMatch(/95273|@|123\.456|31\.535/);
+        expect(r.texto).toContain('[dado removido]');
+    });
+
+    it('não mexe em medidas, BTU nem metragem', async () => {
+        const { mascararDadosPessoais } = await import('../proxy/ronni.js');
+        for (const t of ['Instalar 12.000 BTU em 20 m2 no Tatuapé', 'Tenho 3 aparelhos de 9000 e 18000 BTU', 'Sala de 25 m² com 4 pessoas']) {
+            expect(mascararDadosPessoais(t)).toEqual({ texto: t, mascarado: false });
+        }
+    });
+
+    it('o prompt manda a IA não pedir nome nem contato, e a ação lead não leva nome', async () => {
+        const { montarPromptRonni } = await import('../proxy/ronni.js');
+        const prompt = montarPromptRonni(new Date('2026-12-19T12:00:00Z'));
+        expect(prompt).toMatch(/não peça nem repita nome completo, telefone/);
+        expect(prompt).toContain('{"action":"lead","servico":"X"');
+        expect(prompt).not.toContain('"action":"lead","nome"');
+    });
+});
