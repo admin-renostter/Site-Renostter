@@ -575,3 +575,40 @@
         max-width: calc(100vw - 24px);
     }
 }
+/* Formulário do nome dentro do chat (não passa pela IA) */
+.chat-lead-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 85%;
+    padding: 12px 14px;
+    background: #F3F4F6;
+    border-radius: 16px;
+    border-bottom-left-radius: 4px;
+    font-size: 0.9rem;
+    color: #111827;
+}
+.chat-lead-form label { font-weight: 600; }
+.chat-lead-form input {
+    padding: 10px 12px;
+    border: 1px solid #D1D5DB;
+    border-radius: 10px;
+    font: inherit;
+    background: #fff;
+    color: #111827;
+}
+.chat-lead-form input:focus-visible { outline: 2px solid #0088CC; outline-offset: 1px; }
+.chat-lead-form__nota { margin: 0; font-size: 0.78rem; color: #4B5563; line-height: 1.4; }
+.chat-lead-form__nota a { color: #0088CC; }
+.chat-lead-form__acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.chat-aviso {
+    margin: 0;
+    padding: 6px 14px;
+    font-size: 0.72rem;
+    line-height: 1.35;
+    color: #4B5563;
+    text-align: center;
+    border-top: 1px solid #E5E7EB;
+}
+.chat-aviso a { color: #0088CC; }

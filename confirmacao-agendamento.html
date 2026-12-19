@@ -2,20 +2,15 @@
 <html lang="pt-BR">
 
 <head>
-    <!-- Google Tag Manager -->
-    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-    })(window,document,'script','dataLayer','GTM-NKMTQP6S');</script>
-    <!-- End Google Tag Manager -->
+    <!-- Medição (GA4 e GTM) só depois do aceite de cookies: veja consent.js -->
+    <script src="consent.js"></script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Agendamento confirmado - Renostter</title>
     <meta name="description"
         content="Confirmação de agendamento Renostter. Revise os dados da sua visita técnica e fale com a equipe pelo WhatsApp." />
     <meta name="robots" content="noindex, follow" />
-    <link rel="canonical" href="https://renostter.com/confirmacao-agendamento.html" />
+    <link rel="canonical" href="https://renostter.com/confirmacao-agendamento" />
     <link rel="icon" type="image/png" href="assets/logo.png" />
     <link rel="apple-touch-icon" href="assets/logo.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -247,10 +242,6 @@
 </head>
 
 <body class="confirm-page">
-    <!-- Google Tag Manager (noscript) -->
-    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NKMTQP6S"
-    height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
-    <!-- End Google Tag Manager (noscript) -->
 
     <main class="confirm-shell">
         <header class="confirm-header">
@@ -321,6 +312,12 @@
     </div>
 
     <script src="confirmacao-agendamento.js?v=20260609-calcom-confirmation"></script>
+    <!-- Conversao GA4: dispara quando a pagina de obrigado carrega -->
+    <script>
+      if (typeof gtag === 'function') {
+        gtag('event', 'generate_lead', { method: 'agendamento_site' });
+      }
+    </script>
 </body>
 
 </html>
