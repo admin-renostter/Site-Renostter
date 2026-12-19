@@ -6,7 +6,9 @@
 /* ─── Popup de boas-vindas ─────────────────────── */
 .chat-welcome-popup {
     position: fixed;
-    bottom: 100px;
+    /* Acima do botao flutuante do WhatsApp (bottom 104px + 60px de altura + 12px de folga).
+       A 100px, o balao cobria o botao inteiro (60x60) pelos 7 s em que aparece. */
+    bottom: 176px;
     right: 28px;
     background: white;
     border-radius: 16px;
