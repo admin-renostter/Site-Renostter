@@ -26,7 +26,7 @@
 
 import { receberEmail } from './email.js';
 import { enviarOuEnfileirar, processarFilaCrm } from './fila-crm.js';
-import { montarPromptRonni, motivoDeManipulacao, protegerResposta, respostaDeEncaminhamento } from './ronni.js';
+import { mascararDadosPessoais, montarPromptRonni, motivoDeManipulacao, protegerResposta, respostaDeEncaminhamento } from './ronni.js';
 
 /* ── Endpoints legados ───────────────────────────────────────────────────── */
 const GEMINI_ENDPOINT          = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
@@ -252,9 +252,11 @@ export function validateChatPayload(payload, env = {}) {
                 ? turn.parts.map(sanitizeChatPart).filter(Boolean).slice(0, 8)
                 : [];
 
+            const role = turn?.role === 'model' ? 'model' : 'user';
+            /* LGPD: telefone, e-mail, CPF e CNPJ digitados pelo visitante nunca chegam ao provedor de IA. */
             return {
-                role: turn?.role === 'model' ? 'model' : 'user',
-                parts,
+                role,
+                parts: role === 'user' ? parts.map((part) => ({ text: mascararDadosPessoais(part.text).texto })) : parts,
             };
         })
         .filter((turn) => turn.parts.length > 0);
