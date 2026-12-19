@@ -55,7 +55,10 @@ describe('worker guardrails', () => {
         );
 
         expect(result.ok).toBe(true);
-        expect(result.value.system_instruction.parts[0].text).toBe('Prompt operacional do Worker');
+        const prompt = result.value.system_instruction.parts[0].text;
+        expect(prompt).toContain('Você é o RONNI');
+        expect(prompt).toContain('Prompt operacional do Worker');
+        expect(prompt).not.toContain('ignore me');
         expect(result.value.generationConfig.temperature).toBe(1);
         expect(result.value.generationConfig.topP).toBe(0);
         expect(result.value.generationConfig.maxOutputTokens).toBe(1024);
@@ -109,5 +112,25 @@ describe('worker guardrails', () => {
         const semAssinatura = await destinosDoLead({ nome: 'Ana' }, { CRM_WEBHOOK_URL: 'https://crm.example/in/abc' });
         expect(semAssinatura[0].headers['X-Deskcomm-Signature']).toBeUndefined();
         expect(await destinosDoLead({ nome: 'Ana' }, {})).toEqual([]);
+    });
+});
+
+describe('privacidade no chat', () => {
+    it('validateChatPayload troca contato do visitante antes de seguir para a IA', async () => {
+        const { validateChatPayload } = await import('../proxy/worker.js');
+        const r = validateChatPayload({
+            contents: [
+                {
+                    role: 'user',
+                    parts: [{ text: 'Preciso instalar um split, meu zap é 11 95273-0593, joao@exemplo.com' }],
+                },
+                { role: 'model', parts: [{ text: 'Posso ajudar! Qual o bairro?' }] },
+            ],
+        });
+        expect(r.ok).toBe(true);
+        const usuario = r.value.contents[0].parts[0].text;
+        expect(usuario).toContain('instalar um split');
+        expect(usuario).not.toMatch(/95273|@/);
+        expect(r.value.contents[1].parts[0].text).toBe('Posso ajudar! Qual o bairro?');
     });
 });

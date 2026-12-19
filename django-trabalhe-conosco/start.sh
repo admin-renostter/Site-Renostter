@@ -14,7 +14,7 @@ python manage.py collectstatic --noinput --clear
 # container, como uid 101 - ele nao consegue ler e responde 403.
 # a+rX da leitura a todos nos arquivos e travessia nas pastas (X maiusculo so
 # marca +x em diretorio, nunca em arquivo comum).
-chmod -R a+rX /app/staticfiles
+if [ -d /app/staticfiles ]; then chmod -R a+rX /app/staticfiles; fi
 
 if [ -n "${MASTER_PASSWORD:-}" ]; then
   python manage.py create_master_user \
