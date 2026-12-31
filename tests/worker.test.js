@@ -114,3 +114,23 @@ describe('worker guardrails', () => {
         expect(await destinosDoLead({ nome: 'Ana' }, {})).toEqual([]);
     });
 });
+
+describe('privacidade no chat', () => {
+    it('validateChatPayload troca contato do visitante antes de seguir para a IA', async () => {
+        const { validateChatPayload } = await import('../proxy/worker.js');
+        const r = validateChatPayload({
+            contents: [
+                {
+                    role: 'user',
+                    parts: [{ text: 'Preciso instalar um split, meu zap é 11 95273-0593, joao@exemplo.com' }],
+                },
+                { role: 'model', parts: [{ text: 'Posso ajudar! Qual o bairro?' }] },
+            ],
+        });
+        expect(r.ok).toBe(true);
+        const usuario = r.value.contents[0].parts[0].text;
+        expect(usuario).toContain('instalar um split');
+        expect(usuario).not.toMatch(/95273|@/);
+        expect(r.value.contents[1].parts[0].text).toBe('Posso ajudar! Qual o bairro?');
+    });
+});

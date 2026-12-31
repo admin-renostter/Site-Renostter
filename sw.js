@@ -3,8 +3,8 @@
    Cache estratégico para performance offline
    ================================================ */
 
-/* build 2026-12-17 (balao de boas-vindas do chat acima do WhatsApp flutuante) — site novo (cartao no topo, FAQ, CSS enxuto) e video do topo em duas versoes */
-const RELEASE_VERSION = '2026.12.17';
+/* build 2026-12-15 (etiqueta do topo aparece e some) — site novo (cartao no topo, FAQ, CSS enxuto) e video do topo em duas versoes */
+const RELEASE_VERSION = '2026.12.20';
 const CACHE_NAME = `renostter-v${RELEASE_VERSION}`;
 const STATIC_ASSETS = [
     '/',
@@ -16,6 +16,8 @@ const STATIC_ASSETS = [
     '/script.js',
     '/calendar.js',
     '/chatbot.js',
+    '/consent.js',
+    '/privacidade.html',
     '/js/portfolio.js',
     '/js/pintura-3d.js',
     '/pintura-3d.css',

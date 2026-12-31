@@ -1023,3 +1023,12 @@ body :where(button, input, select, textarea) { font: inherit; }
     .os-faq__item summary,
     .os-faq__item p { padding-right: 38px; }
 }
+
+/* Aviso de privacidade ao lado do formulário de agendamento */
+.form-privacidade {
+    margin: 12px 0 0;
+    font-size: 0.82rem;
+    line-height: 1.45;
+    opacity: 0.8;
+}
+.form-privacidade a { color: inherit; text-decoration: underline; }

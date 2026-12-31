@@ -3,7 +3,8 @@
 
     const WHATSAPP_NUMBER = '5511952730593';
     const fallback = 'A confirmar';
-    const params = new URLSearchParams(window.location.search);
+    /* consent.js já limpou a barra de endereço (nome, e-mail e telefone não ficam na URL): lê o texto guardado por ele. */
+    const params = new URLSearchParams(typeof window.__RN_QUERY === 'string' ? window.__RN_QUERY : window.location.search);
 
     const aliases = {
         nome: ['nome', 'name', 'guest.name', 'attendee.name', 'customerName', 'firstName'],
