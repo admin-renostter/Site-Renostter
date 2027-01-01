@@ -150,12 +150,16 @@ def _apagar_copia_local(application: Application, motivo: str) -> None:
     from django.utils import timezone
     from .services.storage import StorageNotConfigured, delete_resume_from_supabase
 
+    chave_removida = True
     if application.resume_storage_key:
         try:
             delete_resume_from_supabase(application.resume_storage_key)
         except StorageNotConfigured:
             pass
         except Exception:
+            # Mantém a chave: sem ela o arquivo ficaria órfão no storage, sem como apagar depois.
+            # O comando purge_expired_applications tenta de novo o que sobrar aqui.
+            chave_removida = False
             logger.exception("Falha ao apagar o curriculo da candidatura %s no storage.", application.pk)
     if application.resume:
         try:
@@ -163,11 +167,14 @@ def _apagar_copia_local(application: Application, motivo: str) -> None:
         except OSError:
             pass
     agora = timezone.now()
-    Application.objects.filter(pk=application.pk).update(
+    campos = dict(
         name=f"Candidatura #{application.pk}", email=f"deleted+{application.pk}@lgpd.local", phone="",
-        message="", resume="", resume_text="", resume_storage_key="", resume_original_name="", qa_score=0,
-        deleted_at=agora, resume_deleted_at=agora, deletion_reason=motivo,
+        message="", resume="", resume_text="", resume_original_name="", qa_score=0,
+        deleted_at=agora, deletion_reason=motivo,
     )
+    if chave_removida:
+        campos.update(resume_storage_key="", resume_deleted_at=agora)
+    Application.objects.filter(pk=application.pk).update(**campos)
 
 
 def _reagendar(application: Application, erro: str, enviar_email: bool = True) -> None:

@@ -27,6 +27,8 @@ class Command(BaseCommand):
         now = timezone.now()
         cutoff = now - timedelta(days=days)
 
+        self._limpar_curriculos_pendentes(limit, dry_run, now)
+
         queryset = (
             Application.objects.select_related("job")
             .filter(deleted_at__isnull=True)
@@ -71,6 +73,31 @@ class Command(BaseCommand):
             self.stdout.write(self.style.WARNING("Dry-run concluido. Nenhum dado foi alterado."))
         else:
             self.stdout.write(self.style.SUCCESS(f"Limpeza LGPD concluida: {removed} removida(s), {errors} erro(s)."))
+
+    def _limpar_curriculos_pendentes(self, limit, dry_run, now):
+        """Apaga do storage os currículos de candidaturas já anonimizadas cuja exclusão falhou antes."""
+        pendentes = list(
+            Application.objects.filter(deleted_at__isnull=False).exclude(resume_storage_key="").order_by("deleted_at")[:limit]
+        )
+        if not pendentes:
+            return
+        self.stdout.write(f"{len(pendentes)} curriculo(s) de candidaturas ja anonimizadas ainda no storage.")
+        if dry_run:
+            return
+        removidos = 0
+        for application in pendentes:
+            try:
+                delete_resume_from_supabase(application.resume_storage_key)
+            except StorageNotConfigured:
+                self.stderr.write(self.style.WARNING("Storage nao configurado: curriculos pendentes mantidos para a proxima execucao."))
+                return
+            except Exception as exc:
+                self.stderr.write(self.style.ERROR(f"Erro ao apagar curriculo da candidatura #{application.pk}: {exc}"))
+                continue
+            Application.objects.filter(pk=application.pk).update(resume_storage_key="", resume_deleted_at=now)
+            audit_event("application_resume_orphan_removed", {"application_id": application.pk})
+            removidos += 1
+        self.stdout.write(self.style.SUCCESS(f"{removidos} curriculo(s) pendente(s) removido(s) do storage."))
 
     def _anonymize_application(self, application: Application, now):
         email_hash = _email_hash(application.email)

@@ -15,6 +15,7 @@ from django.http import FileResponse, HttpResponse, HttpResponseForbidden, JsonR
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.utils.decorators import method_decorator
+from django.utils.http import content_disposition_header
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from django.views import View
@@ -410,7 +411,7 @@ def _serve_supabase_resume(application, storage_key: str):
     filename = application.resume_original_name or storage_key.rsplit("/", 1)[-1] or "curriculo"
     downloaded_file = download_resume_from_supabase(storage_key)
     response = HttpResponse(downloaded_file.content, content_type=downloaded_file.content_type)
-    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    response["Content-Disposition"] = content_disposition_header(True, filename)
     return response
 
 
@@ -465,6 +466,11 @@ def user_delete(request, pk):
 
 
 def _client_ip(request) -> str:
+    # Atrás do Cloudflare o IP real vem em CF-Connecting-IP. O X-Forwarded-For pode ser forjado
+    # pelo cliente (o primeiro valor é o que ele mesmo enviou), o que burlaria o limite por IP.
+    cloudflare_ip = request.META.get("HTTP_CF_CONNECTING_IP", "").strip()
+    if cloudflare_ip:
+        return cloudflare_ip
     forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR", "")
     if forwarded_for:
         return forwarded_for.split(",")[0].strip()
