@@ -21,7 +21,7 @@
     --f-display: 'Besley', Georgia, serif;
     --f-text: 'Libre Franklin', system-ui, sans-serif;
 
-    --step-small: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
+    --step-small: clamp(0.875rem, 0.86rem + 0.05vw, 0.9375rem);
     --step-body: clamp(1.0625rem, 1.02rem + 0.2vw, 1.1875rem);
     --step-lead: clamp(1.25rem, 1.1rem + 0.7vw, 1.625rem);
     --step-head: clamp(2rem, 1.3rem + 3.2vw, 4rem);
@@ -301,6 +301,9 @@ body :where(button, input, select, textarea) { font: inherit; }
     gap: 48px;
     align-items: stretch;
 }
+@media (min-width: 961px) {
+    .os-stats__grid { gap: clamp(24px, 4vw, 64px); }
+}
 .os-stats__left { display: flex; flex-direction: column; }
 .os-stats .os-note { color: var(--ink); margin-top: 16px; }
 .os-total {
@@ -424,7 +427,7 @@ body :where(button, input, select, textarea) { font: inherit; }
     z-index: -1;
 }
 .os-output__text {
-    margin: clamp(48px, 8vh, 96px) 0 0 max(var(--gutter), 12%);
+    margin: clamp(48px, 8vh, 96px) 0 0 max(var(--gutter), calc((100% - 1320px) / 2 + var(--gutter)));
     width: min(640px, calc(100% - 2 * var(--gutter)));
     background: rgba(8, 10, 12, 0.72);
     padding: clamp(20px, 3vw, 36px);
@@ -512,7 +515,12 @@ body :where(button, input, select, textarea) { font: inherit; }
         height: calc(100svh - var(--nav-h) - var(--i) * 64px);
         overflow: hidden;
     }
-    .os-folder__body img { max-height: calc(100svh - var(--nav-h) - var(--i) * 64px - 150px); }
+    /* A pasta ocupa a tela: a foto cresce para encher o espaco, sem se afastar da aba. */
+    .os-folder__body { padding-top: 28px; padding-bottom: 48px; }
+    .os-folder__body img {
+        aspect-ratio: auto;
+        height: min(580px, calc(100svh - var(--nav-h) - var(--i) * 64px - 176px));
+    }
 }
 .os-folder__strip {
     display: flex;
@@ -905,7 +913,7 @@ body :where(button, input, select, textarea) { font: inherit; }
     .os-menu__photo { position: static; }
     .os-menu__photo img { aspect-ratio: 4 / 3; object-position: center 20%; }
     .os-total { padding-top: 32px; }
-    .os-folder__body { grid-template-columns: minmax(0, 1fr); }
+    .os-folder__body { grid-template-columns: minmax(0, 1fr); padding-bottom: 40px; }
     .os-output__slips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; padding-top: 48px; }
     .os-slip-out:nth-child(n) { min-height: 0; }
     .os-reply__grid { min-height: 0; }
@@ -955,9 +963,28 @@ body :where(button, input, select, textarea) { font: inherit; }
     .os-back__stamp { width: 64px; height: 85px; }
 }
 
+/* Celular estreito: a legenda da pasta sempre desce para a linha de baixo,
+   para todas as pastas terem a mesma forma (texto de 14px nao cabe ao lado da aba). */
+@media (max-width: 520px) {
+    .os-folder__strip { flex-direction: column; align-items: flex-start; gap: 8px; padding-top: 16px; }
+}
+
 /* banner de instalacao do app (aparece so quando o navegador oferece) */
 .pwa-install-banner .pwa-btn-install { background: var(--accent); color: var(--ink); border: 0; border-radius: 0; box-shadow: none; } /* taste-skill-ignore: neutraliza sombra legada */
 .pwa-install-banner .pwa-btn-dismiss { background: transparent; color: var(--light); border: 0; border-radius: 0; }
+html.rn-pwa-aberto .floating-whatsapp,
+html.rn-pwa-aberto .chat-toggle-btn,
+html.rn-pwa-aberto .chat-welcome-popup,
+html.rn-pwa-aberto .chat-widget { margin-bottom: var(--rn-pwa-h, 0px); }
+html.rn-pwa-aberto .chat-widget { max-height: min(580px, 72vh, calc(100vh - 124px - var(--rn-pwa-h, 0px))); }
+@media (max-width: 640px) {
+    .pwa-install-banner { padding: 10px 16px; gap: 12px; }
+    .pwa-install-icon { width: 36px; height: 36px; }
+    .pwa-install-text strong { font-size: 0.875rem; line-height: 1.25; }
+    .pwa-install-text span { display: none; }
+    .pwa-install-banner .pwa-btn-install,
+    .pwa-install-banner .pwa-btn-dismiss { min-height: 40px; padding: 0 14px; font-size: 0.8125rem; }
+}
 
 /* ── Dúvidas ───────────────────────────────────────────────────────────
    A pagina e escura por padrao: as secoes claras e que se pintam. Entao

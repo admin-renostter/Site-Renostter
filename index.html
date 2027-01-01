@@ -39,9 +39,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Besley:wght@800&family=Libre+Franklin:ital,wght@0,400;0,600;1,400&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="styles.css?v=20261215-formatos" />
-    <link rel="stylesheet" href="chatbot.css" />
+    <link rel="stylesheet" href="chatbot.css?v=20270102-alinhamento" />
     <link rel="stylesheet" href="pintura-3d.css?v=20260902-visualizador3d" />
-    <link rel="stylesheet" href="home.css?v=20261215-etiqueta" />
+    <link rel="stylesheet" href="home.css?v=20270102-alinhamento" />
 
     <!-- Import map do three.js para o visualizador 3D de pintura.
          Um import map e inerte ate um modulo usar um destes especificadores:
@@ -1232,22 +1232,42 @@
         window.addEventListener('beforeinstallprompt', e => {
             e.preventDefault();
             deferredPwaPrompt = e;
-            setTimeout(() => {
-                const banner = document.getElementById('pwa-install-banner');
-                if (banner) banner.classList.add('visible');
-            }, 30000);
+            setTimeout(mostrarPwa, 30000);
         });
 
-        function installPwa() {
+        /* O convite para instalar nunca aparece junto do aviso de cookies: espera a pessoa decidir. */
+        function mostrarPwa() {
             const banner = document.getElementById('pwa-install-banner');
-            if (banner) banner.classList.remove('visible');
+            if (!banner || !deferredPwaPrompt) return;
+            if (document.getElementById('rnCookieBanner')) { setTimeout(mostrarPwa, 4000); return; }
+            banner.classList.add('visible');
+            document.documentElement.classList.add('rn-pwa-aberto');
+            medirPwa();
+        }
+        /* Os botoes flutuantes sobem a altura do convite enquanto ele esta na tela. */
+        function medirPwa() {
+            const banner = document.getElementById('pwa-install-banner');
+            if (banner) document.documentElement.style.setProperty('--rn-pwa-h', banner.offsetHeight + 'px');
+        }
+        function ocultarPwa() {
+            document.getElementById('pwa-install-banner')?.classList.remove('visible');
+            document.documentElement.classList.remove('rn-pwa-aberto');
+            document.documentElement.style.removeProperty('--rn-pwa-h');
+        }
+        window.addEventListener('resize', () => {
+            if (document.documentElement.classList.contains('rn-pwa-aberto')) medirPwa();
+        });
+        window.addEventListener('appinstalled', ocultarPwa);
+
+        function installPwa() {
+            ocultarPwa();
             if (deferredPwaPrompt) {
                 deferredPwaPrompt.prompt();
                 deferredPwaPrompt.userChoice.then(() => { deferredPwaPrompt = null; });
             }
         }
         function dismissPwa() {
-            document.getElementById('pwa-install-banner')?.classList.remove('visible');
+            ocultarPwa();
         }
     </script>
 
