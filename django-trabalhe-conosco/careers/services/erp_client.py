@@ -29,6 +29,7 @@ logger = logging.getLogger(__name__)
 CACHE_PUBLICAS = "erp:vagas_publicas"
 CACHE_ULTIMA = "erp:vagas_publicas:ultima"
 CACHE_SEGUNDOS = 60
+ENVIO_CURRICULO_SEGUNDOS = 30
 MSG_SEM_CONTA = "Peça ao administrador para criar seu acesso no ERP com este e-mail."
 
 
@@ -195,19 +196,22 @@ class ErpClient:
             h["X-Idempotency-Key"] = chave
         return h
 
-    def _enviar(self, metodo: str, caminho: str, *, corpo: bytes = b"", headers: dict, files=None):
+    def _enviar(self, metodo: str, caminho: str, *, corpo: bytes = b"", headers: dict, files=None, timeout: float | None = None):
         if not self.base_url or not self.secret:
             raise ErpIndisponivel("Integração com o ERP não configurada (ERP_INTERNAL_URL / RH_INTEGRATION_SECRET).")
         try:
+            limite = timeout if timeout is not None else self.timeout
             if files is not None:
-                r = requests.request(metodo, self.base_url + caminho, headers=headers, files=files, timeout=self.timeout)
+                r = requests.request(metodo, self.base_url + caminho, headers=headers, files=files, timeout=limite)
             else:
-                r = requests.request(metodo, self.base_url + caminho, headers=headers, data=corpo or None, timeout=self.timeout)
+                r = requests.request(metodo, self.base_url + caminho, headers=headers, data=corpo or None, timeout=limite)
         except requests.RequestException as e:
             raise ErpIndisponivel(str(e)) from e
         try:
             body = r.json()
         except ValueError:
+            body = {}
+        if not isinstance(body, dict):  # o ERP devolveu JSON que não é objeto (lista, texto...)
             body = {}
         if r.status_code >= 500:
             raise ErpIndisponivel(f"ERP respondeu {r.status_code}: {body.get('code', '')}")
@@ -276,7 +280,8 @@ class ErpClient:
         files = {"dados": (None, dados_json.encode("utf-8"))}
         if arquivo:
             files["curriculo"] = (nome or "curriculo", arquivo, "application/octet-stream")
-        body = self._enviar("POST", caminho, headers=headers, files=files)
+        # o envio leva o arquivo e o ERP lê o currículo: precisa de mais tempo que uma consulta (a chave torna o reenvio seguro)
+        body = self._enviar("POST", caminho, headers=headers, files=files, timeout=max(self.timeout, ENVIO_CURRICULO_SEGUNDOS))
         return body["data"]["id"]
 
 
