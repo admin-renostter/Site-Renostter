@@ -343,7 +343,7 @@ function pedirNomeDoLead() {
         <label for="leadNome">Como a equipe pode te chamar?</label>
         <input id="leadNome" name="nome" type="text" maxlength="80" autocomplete="name" placeholder="Seu nome">
         <p class="chat-lead-form__nota">Usamos seu nome só para atender este pedido, e ele não passa pela IA.
-            Veja a <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</p>
+            Veja a <a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a>.</p>
         <div class="chat-lead-form__acoes">
             <button type="submit" class="qr-btn">Enviar pedido</button>
             <button type="button" class="qr-btn" id="leadPular">Agora não</button>

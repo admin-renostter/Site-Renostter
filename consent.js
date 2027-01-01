@@ -66,9 +66,19 @@
         });
     }
 
+    var observadorAviso = null;
+
+    /* Guarda a altura do aviso (mais os 16px de respiro) para o CSS erguer os botoes flutuantes. */
+    function medirAviso(banner) {
+        document.documentElement.style.setProperty('--rn-cookie-h', (banner.offsetHeight + 16) + 'px');
+    }
+
     function fecharBanner() {
         var banner = document.getElementById('rnCookieBanner');
         if (banner) banner.remove();
+        if (observadorAviso) { observadorAviso.disconnect(); observadorAviso = null; }
+        document.documentElement.classList.remove('rn-cookie-aberto');
+        document.documentElement.style.removeProperty('--rn-cookie-h');
     }
 
     function escolher(valor) {
@@ -99,7 +109,15 @@
                 '#rnCookieBanner button{font:inherit;font-weight:600;padding:10px 18px;border-radius:999px;cursor:pointer;min-height:44px;' +
                 'border:1px solid #fff;background:transparent;color:#fff}' +
                 '#rnCookieBanner button[data-acao="aceito"]{background:#00AEEF;border-color:#00AEEF;color:#04111c}' +
-                '#rnCookieBanner button:focus-visible{outline:3px solid #7DD3FC;outline-offset:2px}';
+                '#rnCookieBanner button:focus-visible{outline:3px solid #7DD3FC;outline-offset:2px}' +
+                /* Ate 739px o aviso (560px, centralizado) chega aos botoes flutuantes: eles sobem a altura dele.
+                   Ate 1375px ele tambem cobre o canto da janela do chat aberta: ela sobe e encolhe. */
+                '@media (max-width:739px){' +
+                'html.rn-cookie-aberto .floating-whatsapp,html.rn-cookie-aberto .chat-toggle-btn,' +
+                'html.rn-cookie-aberto .chat-welcome-popup{margin-bottom:var(--rn-cookie-h,0px)}}' +
+                '@media (max-width:1375px){' +
+                'html.rn-cookie-aberto .chat-widget{margin-bottom:var(--rn-cookie-h,0px);' +
+                'max-height:min(580px,72vh,calc(100vh - 124px - var(--rn-cookie-h,0px)))}}';
             document.head.appendChild(estilo);
         }
         var banner = document.createElement('div');
@@ -108,7 +126,7 @@
         banner.setAttribute('aria-label', 'Preferências de cookies');
         banner.innerHTML =
             '<p>Usamos cookies de medição (Google Analytics e Google Tag Manager) para entender como o site é usado. ' +
-            'Eles só ligam se você aceitar. Saiba mais na <a href="privacidade.html">Política de Privacidade</a>.</p>' +
+            'Eles só ligam se você aceitar. Saiba mais na <a href="/privacidade">Política de Privacidade</a>.</p>' +
             '<div class="rn-cookie-acoes">' +
             '<button type="button" data-acao="recusado">Recusar</button>' +
             '<button type="button" data-acao="aceito">Aceitar</button></div>';
@@ -117,6 +135,12 @@
             if (acao) escolher(acao);
         });
         document.body.appendChild(banner);
+        document.documentElement.classList.add('rn-cookie-aberto');
+        medirAviso(banner);
+        if (window.ResizeObserver) {
+            observadorAviso = new ResizeObserver(function () { medirAviso(banner); });
+            observadorAviso.observe(banner);
+        }
     }
 
     window.RnCookies = { abrir: abrir, estado: function () { return ler() || 'sem-escolha'; } };
