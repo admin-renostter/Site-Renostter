@@ -159,6 +159,12 @@ async function montarCena(host) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   host.appendChild(renderer.domElement);
   renderer.domElement.style.cssText = 'display:block;width:100%;height:100%;touch-action:none';
+  /* Sem rotulo, um canvas e um buraco silencioso para leitor de tela. */
+  renderer.domElement.setAttribute('role', 'img');
+  renderer.domElement.setAttribute(
+    'aria-label',
+    'Modelo tridimensional de um ar-condicionado split, para ver a cor escolhida de todos os angulos'
+  );
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x171b21);
@@ -207,12 +213,24 @@ async function montarCena(host) {
   controls.maxDistance = 2.2;
   controls.minPolarAngle = 0.35;
   controls.maxPolarAngle = Math.PI / 1.85;
-  controls.autoRotate = true;
   controls.autoRotateSpeed = 1.1;
   controls.target.set(0, 0, 0);
   /* O giro automatico e um convite, nao uma teimosia: para no
      primeiro toque do cliente e nao volta. */
-  controls.addEventListener('start', () => { controls.autoRotate = false; });
+  let jaInteragiu = false;
+  controls.addEventListener('start', () => {
+    jaInteragiu = true;
+    controls.autoRotate = false;
+  });
+  /* Quem pede menos movimento no sistema operacional nao recebe o giro:
+     movimento giratorio continuo causa mal-estar em disturbio vestibular.
+     O resto do projeto ja respeita essa preferencia; o 3D ficou de fora. */
+  const menosMovimento = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const ajustarGiro = () => {
+    controls.autoRotate = !jaInteragiu && !menosMovimento.matches;
+  };
+  ajustarGiro();
+  menosMovimento.addEventListener?.('change', ajustarGiro);
 
   function ajustar() {
     const w = host.clientWidth || 1, h = host.clientHeight || 1;
@@ -224,17 +242,24 @@ async function montarCena(host) {
   const ro = new ResizeObserver(ajustar);
   ro.observe(host);
 
-  let rodando = false, raf = 0;
-  function loop() {
+  let rodando = false, raf = 0, ultimoQuadro = 0;
+  function loop(agora) {
     if (!rodando) return;
     raf = requestAnimationFrame(loop);
-    controls.update();
+    /* Delta em segundos. Sem ele o autoRotate do OrbitControls avanca um
+       angulo fixo POR QUADRO, assumindo 60 fps: numa tela de 120 Hz o
+       produto gira com o dobro da velocidade pretendida. O teto de 0,1 s
+       evita um salto quando a aba volta do segundo plano. */
+    const t = typeof agora === 'number' ? agora : performance.now();
+    const dt = ultimoQuadro ? Math.min((t - ultimoQuadro) / 1000, 0.1) : 0;
+    ultimoQuadro = t;
+    controls.update(dt);
     renderer.render(scene, camera);
   }
 
   return {
     THREE, pintura, controls, renderer,
-    iniciar() { if (!rodando) { rodando = true; ajustar(); loop(); } },
+    iniciar() { if (!rodando) { rodando = true; ultimoQuadro = 0; ajustar(); loop(); } },
     /* Com o modal fechado o loop para: sem isso a GPU do celular
        fica desenhando um objeto invisivel e o aparelho esquenta. */
     parar() { rodando = false; cancelAnimationFrame(raf); },
