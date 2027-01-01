@@ -4,7 +4,7 @@
    ================================================ */
 
 /* build 2026-12-15 (etiqueta do topo aparece e some) — site novo (cartao no topo, FAQ, CSS enxuto) e video do topo em duas versoes */
-const RELEASE_VERSION = '2027.01.01';
+const RELEASE_VERSION = '2027.01.02';
 const CACHE_NAME = `renostter-v${RELEASE_VERSION}`;
 const STATIC_ASSETS = [
     '/',

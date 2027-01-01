@@ -546,7 +546,7 @@
 }
 
 .chat-footer a {
-    color: #00AEEF;
+    color: #0077A8;
     font-weight: 600;
     transition: color 0.2s;
     text-decoration: none;
@@ -554,7 +554,7 @@
 }
 
 .chat-footer a:hover {
-    color: #0088CC;
+    color: #006B99;
 }
 
 /* ─── Mobile ───────────────────────────────────── */
